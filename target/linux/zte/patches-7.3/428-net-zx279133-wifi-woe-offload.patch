@@ -9729,7 +9729,7 @@ Signed-off-by: OpenWrt ZTE ZX279133 Maintainers <maintainers@immortalwrt.org>
 +	if (!eth->hardware_prepared)
 +		return -ENODEV;
 +
-+	if (!enable) {
++	if (!enable || true) {  /* EXPERIMENT: force HW BA reorder off, keep WOE TX */
 +		spin_lock_bh(&eth->wifi_reorder_lock);
 +		saved_gate = zx279133_reorder_gate_enter(eth);
 +		en_reg = readl(eth->base + ZTE_REORDER_EN) &
