@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 把一个变体的 zip 发布到 Release（同机型多变体共用同一 Release）。
 # 需要 env：GH_TOKEN, REPO, DEVICE, DEVICE_LABEL, VARIANT, UPSTREAM_SHA, TAG_DATE,
-#           CUSTOM_TAG(可空), UPSTREAM, UPSTREAM_REF, RUN_URL, RUN_NUMBER,
+#           CUSTOM_TAG(可空), UPSTREAM, UPSTREAM_REF, RUN_URL, RUN_NUMBER, GITHUB_SHA,
 #           TAG_PREFIX(可空，默认 zwrt-<DEVICE_LABEL>), RELEASE_TITLE(可空，默认 ZWRT (<DEVICE_LABEL>))
 set -euo pipefail
 
@@ -30,12 +30,17 @@ if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
   gh release upload "$TAG" $FW --repo "$REPO" --clobber
 elif gh release create "$TAG" $FW --repo "$REPO" \
   --title "${RELEASE_TITLE} ${SHORT_TAG}" \
-  --target main-v2 \
+  --target "${GITHUB_SHA:?missing GITHUB_SHA}" \
   --latest; then
   echo "release $TAG 已创建"
 else
-  echo "::warning::create 失败（可能已由另一变体创建），转合并路径"
-  gh release upload "$TAG" $FW --repo "$REPO" --clobber
+  if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+    echo "::warning::create 失败，但另一变体已创建 release，转合并路径"
+    gh release upload "$TAG" $FW --repo "$REPO" --clobber
+  else
+    echo "::error::release 创建失败，且不存在可合并的 release"
+    exit 1
+  fi
 fi
 
 # 清理同一 Release 上本变体的旧散装附件（历史流程发布的 .bin/.itb），避免与 zip 并存
